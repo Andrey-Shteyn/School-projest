@@ -1,0 +1,296 @@
+import random
+import json
+import threading
+from datetime import datetime
+import tkinter as tk
+from tkinter import messagebox
+
+file = 'history.json'
+
+def load_history():
+    try:
+        with open(file, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return []
+
+
+def save_history(history):
+    orders = load_history()
+    orders.append(history)
+    with open(file, "w", encoding="utf-8") as f:
+        json.dump(orders, f, ensure_ascii=False, indent=2)
+
+
+def show_history_console():
+    """Печатает историю тренировок в консоль (после ввода пароля)."""
+    history = load_history()
+    if not history:
+        print('История пуста.')
+        return
+
+    print('\nИстория тренировок')
+    for i, rec in enumerate(history, start=1):
+        if rec.get("mode") == 1:
+            mode_text = "Простой (0–10)"
+        else:
+            frac = "да" if rec.get("fractions") else "нет"
+            neg = "да" if rec.get("negatives") else "нет"
+            mode_text = (f"Продвинутый (макс.: {rec.get('max_num')}, дроби: {frac}, "
+                         f"знаков: {rec.get('decimals')}, отрицательные: {neg})")
+        print(f'{i}. [{rec.get("date", "?")}] Режим: {mode_text} — '
+              f'{rec.get("score", 0)} из {rec.get("total", 0)} '
+              f'(оценка {rec.get("rating", "?")})')
+    print('==============================\n')
+
+
+def password_flow():
+    """Фоновый поток: ожидает пароль в консоли. Пароль необязателен."""
+    while True:
+        password = input('')
+        if password == 'admin':
+            print('Здравствуйте, администратор!\n')
+            function = input('Введите номер опции:\n'
+                             '1 - история\n'
+                             '2 - выход\n')
+            if function == '1':
+                show_history_console()
+            elif function == '2':
+                print('До свидания!')
+            else:
+                print('Неверная опция!')
+                continue
+
+class MultiplicationTrainer:
+    """Класс тренажёра таблицы умножения."""
+
+    def __init__(self, root):
+        messagebox.showinfo('Инструкция', '1. Выбери режим;\n'
+                                          '2. Нажми на кнопку "Начать тренировку";\n'
+                                          '3. Реши все примеры;\n'
+                                          '4. Посмотри оценку в открывшемся окне.')
+
+        # Инициализация главного окна
+        self.root = root
+        self.root.title("Тренажёр по таблице умножения")
+        self.root.geometry("700x600")
+        self.root.configure(bg="antiquewhite")
+        self.root.resizable(False, False)
+
+        self.mode = None
+        self.max_num = 10
+        self.use_fractions = False
+        self.decimals = 2
+        self.use_negatives = False
+
+        self.current_question = 0
+        self.total_questions = 10
+        self.score = 0
+        self.a = 0
+        self.b = 0
+        self.correct_answer = 0.0
+
+        # Выбор режима
+        self.lbl_mode = tk.Label(root, text="Выберите режим:", font=("Arial", 12), bg='antiquewhite')
+        self.lbl_mode.pack(pady=5)
+
+        self.btn_simple = tk.Button(root, text="Простой (0–10)", command=lambda: self.set_mode(1), width=25, bg='wheat')
+        self.btn_simple.pack(pady=2)
+
+        self.btn_advanced = tk.Button(root, text="Продвинутый (настройки)", command=lambda: self.set_mode(2), width=25, bg='wheat')
+        self.btn_advanced.pack(pady=2)
+
+        # Панель настроек для продвинутого режима
+        self.frame_settings = tk.Frame(root)
+
+        self.lbl_max = tk.Label(self.frame_settings, text="Максимальный множитель:")
+        self.lbl_max.grid(row=0, column=0, padx=5, pady=5, sticky="e")
+        self.entry_max = tk.Entry(self.frame_settings)
+        self.entry_max.insert(0, "10")
+        self.entry_max.grid(row=0, column=1, padx=5, pady=5)
+
+        self.lbl_frac = tk.Label(self.frame_settings, text="Дроби:")
+        self.lbl_frac.grid(row=1, column=0, padx=5, pady=5, sticky="e")
+        self.var_frac = tk.IntVar()
+        self.rad_frac_yes = tk.Radiobutton(self.frame_settings, text="Да", variable=self.var_frac, value=1)
+        self.rad_frac_no = tk.Radiobutton(self.frame_settings, text="Нет", variable=self.var_frac, value=0)
+        self.rad_frac_yes.grid(row=1, column=1, sticky="w")
+        self.rad_frac_no.grid(row=1, column=2, sticky="w")
+
+        self.lbl_dec = tk.Label(self.frame_settings, text="Знаков после запятой (до 15):")
+        self.lbl_dec.grid(row=2, column=0, padx=5, pady=5, sticky="e")
+        self.entry_dec = tk.Entry(self.frame_settings)
+        self.entry_dec.insert(0, "2")
+        self.entry_dec.grid(row=2, column=1, padx=5, pady=5)
+
+        self.lbl_neg = tk.Label(self.frame_settings, text="Отрицательные числа:")
+        self.lbl_neg.grid(row=3, column=0, padx=5, pady=5, sticky="e")
+        self.var_neg = tk.IntVar()
+        self.rad_neg_yes = tk.Radiobutton(self.frame_settings, text="Да", variable=self.var_neg, value=1)
+        self.rad_neg_no = tk.Radiobutton(self.frame_settings, text="Нет", variable=self.var_neg, value=0)
+        self.rad_neg_yes.grid(row=3, column=1, sticky="w")
+        self.rad_neg_no.grid(row=3, column=2, sticky="w")
+
+        # Кнопка «Начать тренировку»
+        self.btn_start = tk.Button(root, text="Начать тренировку", command=self.start_training, state="disabled",
+                                   width=25, bg='wheat')
+        self.btn_start.pack(pady=15)
+
+        # Сам вопрос
+        self.lbl_question = tk.Label(root, text="", font=("Courier", 16, "bold"), height=2)
+        self.lbl_question.pack(pady=10)
+
+        # Поле для ввода ответа
+        self.entry_answer = tk.Entry(root, font=("Arial", 14), justify="center")
+        self.entry_answer.pack(pady=5)
+        self.entry_answer.bind("<Return>", lambda e: self.check_answer())
+
+        # Кнопка проверки ответа
+        self.btn_check = tk.Button(root, text="Проверить ответ", command=self.check_answer, width=20, bg='wheat')
+        self.btn_check.pack(pady=5)
+
+        # Сообщение Правильно / Неверно
+        self.lbl_status = tk.Label(root, text="", font=("Arial", 11))
+        self.lbl_status.pack(pady=5)
+
+        # Текущий счёт
+        self.lbl_score = tk.Label(root, text="Счёт: 0 / 0", font=("Arial", 12, "bold"), bg='antiquewhite')
+        self.lbl_score.pack(pady=5)
+
+    def set_mode(self, mode):
+        """Устанавливает выбранный режим и показывает/скрывает панель настроек."""
+        self.mode = mode
+        if mode == 1:
+            self.frame_settings.pack_forget()
+            self.btn_start.config(state="normal")
+        else:
+            self.frame_settings.pack(pady=10)
+            self.btn_start.config(state="normal")
+
+    def start_training(self):
+        """Запуск тренировки"""
+        try:
+            if self.mode == 2:
+                self.max_num = int(self.entry_max.get())
+                self.use_fractions = bool(self.var_frac.get())
+                self.decimals = int(self.entry_dec.get())
+                self.use_negatives = bool(self.var_neg.get())
+            else:
+                self.max_num = 10
+                self.use_fractions = False
+                self.decimals = 0
+                self.use_negatives = False
+
+            self.reset_session()
+            self.next_question()
+        except ValueError:
+            messagebox.showerror("Ошибка", "Вводите только целые числа в поля настроек.")
+
+    def reset_session(self):
+        """Полный сброс"""
+        self.current_question = 0
+        self.score = 0
+        self.lbl_status.config(text="")
+        self.lbl_score.config(text=f"Счёт: {self.current_question} / {self.total_questions}")
+        self.entry_answer.delete(0, tk.END)
+        self.entry_answer.focus_set()
+
+    def next_question(self):
+        self.current_question += 1
+
+        if self.current_question > self.total_questions:
+            self.finish_training()
+            return
+
+        if not self.use_fractions:
+            low = -self.max_num if self.use_negatives else 0
+            high = self.max_num
+            self.a = random.randint(low, high)
+            self.b = random.randint(low, high)
+        else:
+            low = -self.max_num if self.use_negatives else 0.0
+            high = float(self.max_num)
+            self.a = round(random.uniform(low, high), self.decimals)
+            self.b = round(random.uniform(low, high), self.decimals)
+
+        self.correct_answer = self.a * self.b
+
+        self.lbl_question.config(text=f"{self.a} × {self.b} = ?", bg='antiquewhite')
+        self.entry_answer.delete(0, tk.END)
+        self.entry_answer.focus_set()
+
+    def check_answer(self):
+        user_input = self.entry_answer.get().strip()
+        try:
+            if not self.use_fractions:
+                user_answer = int(user_input)
+            else:
+                user_answer = float(user_input)
+        except ValueError:
+            self.lbl_status.config(text="Пожалуйста, введите число.", fg="orange")
+            return
+
+        if abs(user_answer - self.correct_answer) < 1e-6:
+            self.score += 1
+            self.lbl_status.config(text="Правильно!", fg="green", bg='antiquewhite')
+        else:
+            self.lbl_status.config(text=f"Неверно. Правильный ответ: {self.correct_answer}", fg="red", bg='antiquewhite')
+
+        self.lbl_score.config(text=f"Счёт: {self.current_question} / {self.total_questions}")
+
+        self.root.after(1000, self.next_question)
+
+    def get_rating(self):
+        """Возвращает оценку по числу правильных ответов."""
+        if self.score >= 9:
+            return 5
+        elif self.score >= 7:
+            return 4
+        elif self.score >= 6:
+            return 3
+        return 2
+
+    def finish_training(self):
+        rating = ""
+        if self.score >= 9:
+            rating = "🎉 Твоя оценка 5! Ты настоящий профи!"
+        elif self.score >= 7:
+            rating = "👍 Твоя оценка 4! Хороший результат!"
+        elif self.score >= 6:
+            rating = "💪 Твоя оценка 3. Не расстраивайся, потренируйся ещё!"
+        else:
+            rating = "💪 Твоя оценка 2. Не расстраивайся, потренируйся ещё!"
+
+        rating1 = rating + f' Правильных ответов: {self.score} / {self.total_questions}'
+        messagebox.showinfo("Результат", rating1)
+
+        # Запись в историю
+        save_history({
+            "date": datetime.now().strftime("%d.%m.%Y %H:%M"),
+            "mode": self.mode,
+            "max_num": self.max_num,
+            "fractions": self.use_fractions,
+            "decimals": self.decimals,
+            "negatives": self.use_negatives,
+            "score": self.score,
+            "total": self.total_questions,
+            "rating": self.get_rating(),
+        })
+
+        # Сброс интерфейса после завершения
+        self.lbl_question.config(text="")
+        self.lbl_status.config(text="")
+        self.lbl_score.config(text="Счёт: 0 / 0")
+        self.btn_start.config(state="normal")
+        self.entry_answer.delete(0, tk.END)
+
+
+if __name__ == "__main__":
+    print('Программа запущена!')
+
+    thread = threading.Thread(target=password_flow, daemon=True)
+    thread.start()
+
+    root = tk.Tk()
+    app = MultiplicationTrainer(root)
+    root.mainloop()
