@@ -1,0 +1,124 @@
+import random
+
+try:
+    mode = int(input("1 - простой \n"
+                       "2 - продвинутый \n"
+                       "Выбери режим: \n"))
+    point = 0
+    if  mode == 1:
+        for i in range(10):
+            i+=1
+            a = random.randint(0,10)
+            b = random.randint(0,10)
+            print(f'{a}*{b}=')
+            answer = int(input("Введи свой ответ: "))
+            if answer == a*b:
+                point+=1
+        if point == 5:
+            print('🎉Твоя оценка 5! Ты настоящий профи!')
+        elif point == 4:
+            print('👍Твоя оценка 4! Хороший результат!')
+        elif point == 3:
+            print('💪Твоя оценка 3. Не расстраивайся, потренируйся ещё!')
+        else:
+            print('💪Твоя оценка 2. Не расстраивайся, потренируйся ещё!')
+
+    elif  mode == 2:
+        max_num = int(input("Введи максимальный множитель: "))
+        fraction = int(input("1 - примеры с дробями: \n"
+                             "2 - примеры без дробей \n"
+                             "Введи цифру от 1 до 2: "))
+        if fraction == 1:
+            fraction1 = int(input("Введи число знаков после запятой: "))
+            negative = int(input("1 - примеры с отрицательными числами \n"
+                                 "2 - примеры без отрицательных чисел \n"
+                                 "Введи цифру от 1 до 2: "))
+            if negative == 1:
+                for i in range(10):
+                    i += 1
+                    a = random.randint(-max_num,max_num) + random.random()
+                    a1 = round(a,fraction1)
+                    b = random.randint(-max_num,max_num) + random.random()
+                    b1 = round(b,fraction1)
+                    print(f'{a1}*{b1}=')
+                    answer = input("Введи свой ответ: ")
+                    if answer == a1 * b1:
+                        point+=1
+                if point == 5:
+                    print('🎉Твоя оценка 5! Ты настоящий профи!')
+                elif point == 4:
+                    print('👍Твоя оценка 4! Хороший результат!')
+                elif point == 3:
+                    print('💪Твоя оценка 3. Не расстраивайся, потренируйся ещё!')
+                else:
+                    print('💪Твоя оценка 2. Не расстраивайся, потренируйся ещё!')
+
+            elif negative == 2:
+                for i in range(10):
+                    i += 1
+                    a = random.randint(0, max_num) + random.random()
+                    a1 = round(a, fraction1)
+                    b = random.randint(0, max_num) + random.random()
+                    b1 = round(b, fraction1)
+                    print(f'{a1}*{b1}=')
+                    answer = input("Введи свой ответ: ")
+                    if answer == a1 * b1:
+                        point+=1
+                if point == 5:
+                    print('🎉Твоя оценка 5! Ты настоящий профи!')
+                elif point == 4:
+                    print('👍Твоя оценка 4! Хороший результат!')
+                elif point == 3:
+                    print('💪Твоя оценка 3. Не расстраивайся, потренируйся ещё!')
+                else:
+                    print('💪Твоя оценка 2. Не расстраивайся, потренируйся ещё!')
+            else:
+                print('Введи число от 1 до 2!')
+
+        elif fraction == 2:
+            negative = int(input("1 - примеры с отрицательными числами \n"
+                                 "2 - примеры без отрицательных чисел \n"
+                                 "Введи цифру от 1 до 2: "))
+            if negative == 1:
+                for i in range(10):
+                    i += 1
+                    a = random.randint(-max_num,max_num)
+                    b = random.randint(-max_num,max_num)
+                    print(f'{a}*{b}=')
+                    answer = int(input("Введи свой ответ: "))
+                    if answer == a * b:
+                        point+=1
+                if point == 5:
+                    print('🎉Твоя оценка 5! Ты настоящий профи!')
+                elif point == 4:
+                    print('👍Твоя оценка 4! Хороший результат!')
+                elif point == 3:
+                    print('💪Твоя оценка 3. Не расстраивайся, потренируйся ещё!')
+                else:
+                    print('💪Твоя оценка 2. Не расстраивайся, потренируйся ещё!')
+
+            elif negative == 2:
+                for i in range(10):
+                    i += 1
+                    a = random.randint(0, max_num)
+                    b = random.randint(0, max_num)
+                    print(f'{a}*{b}=')
+                    answer = int(input("Введи свой ответ: "))
+                    if answer == a * b:
+                        point+=1
+                if point == 5:
+                    print('🎉Твоя оценка 5! Ты настоящий профи!')
+                elif point == 4:
+                    print('👍Твоя оценка 4! Хороший результат!')
+                elif point == 3:
+                    print('💪Твоя оценка 3. Не расстраивайся, потренируйся ещё!')
+                else:
+                    print('💪Твоя оценка 2. Не расстраивайся, потренируйся ещё!')
+            else:
+                print('Введи число от 1 до 2!')
+        else:
+            print('Введи число от 1 до 2!')
+    else:
+        print('Введи число от 1 до 2!')
+except ValueError:
+    print('Введи число, а не букву!')
