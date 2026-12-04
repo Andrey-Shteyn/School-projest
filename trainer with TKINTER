@@ -45,11 +45,10 @@ def show_history_console():
 
 
 def password_flow():
-    """Фоновый поток: ожидает пароль в консоли. Пароль необязателен."""
-    while True:
-        password = input('')
-        if password == 'admin':
-            print('Здравствуйте, администратор!\n')
+    password = input('')
+    if password == 'admin':
+        print('Здравствуйте, администратор!\n')
+        while True:
             function = input('Введите номер опции:\n'
                              '1 - история\n'
                              '2 - выход\n')
@@ -57,8 +56,9 @@ def password_flow():
                 show_history_console()
             elif function == '2':
                 print('До свидания!')
+                break
             else:
-                print('Неверная опция!')
+                print('Неверная опция.')
                 continue
 
 class MultiplicationTrainer:
