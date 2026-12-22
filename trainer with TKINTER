@@ -6,6 +6,8 @@ import tkinter as tk
 from tkinter import messagebox
 
 file = 'History.json'
+color_button = 'lightsteelblue'
+color_window = 'lightblue'
 
 def load_history():
     try:
@@ -30,6 +32,7 @@ def show_history_console():
         return
 
     print('\nИстория тренировок')
+    print('==============================')
     for i, rec in enumerate(history, start=1):
         if rec.get("mode") == 1:
             mode_text = "Простой (0–10)"
@@ -45,20 +48,80 @@ def show_history_console():
 
 
 def password_flow():
-    while True:
-        password = input('')
-        if password == 'admin':
-            print('Здравствуйте, администратор!\n')
+    print('Введите пароль администратора:')
+    password = input('>')
+    if password == 'admin':
+        print('Здравствуйте, администратор!\n')
+        while True:
             function = input('Введите номер опции:\n'
-                             '1 - история\n'
-                             '2 - выход\n')
+                             '1. История\n'
+                             '2. Выход\n')
             if function == '1':
                 show_history_console()
             elif function == '2':
                 print('До свидания!')
+                break
             else:
                 print('Неверная опция!')
                 continue
+
+
+class RoundButton(tk.Canvas):
+    """Кнопка со скруглёнными углами, нарисованная на Canvas."""
+
+    def __init__(self, master, text, command, width=200, height=40,
+                 bg='wheat', fg='black', font=("Arial", 10), radius=25, **kwargs):
+        super().__init__(master, width=width, height=height,
+                         bg=master['bg'], highlightthickness=0, **kwargs)
+        self.command = command
+        self.width = width
+        self.height = height
+        self.bg = bg
+        self.fg = fg
+        self.radius = radius
+        self.font = font
+        self.text = text
+
+        self.round_rect = self.create_round_rect(0, 0, width, height, radius,
+                                                  fill=bg, outline=bg)
+        self.text_id = self.create_text(width // 2, height // 2, text=text,
+                                        fill=fg, font=font)
+
+        self.bind("<Button-1>", self._on_click)
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+
+    def create_round_rect(self, x1, y1, x2, y2, r, **kwargs):
+        points = [
+            x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r,
+            x2, y2 - r, x2, y2, x2 - r, y2, x1 + r, y2,
+            x1, y2, x1, y2 - r, x1, y1 + r, x1, y1
+        ]
+        return self.create_polygon(points, smooth=True, **kwargs)
+
+    def _on_click(self, event):
+        if self.command:
+            self.command()
+
+    def _on_enter(self, event):
+        self.itemconfig(self.round_rect, fill='#e8c878', outline='#e8c878')
+
+    def _on_leave(self, event):
+        self.itemconfig(self.round_rect, fill=self.bg, outline=self.bg)
+
+    def set_state(self, state):
+        """Имитация обычного/неактивного состояния кнопки."""
+        if state == "disabled":
+            self.itemconfig(self.round_rect, fill='#e0d8c8', outline='#e0d8c8')
+            self.itemconfig(self.text_id, fill='#a09888')
+            self.unbind("<Button-1>")
+            self.bind("<Button-1>", lambda e: None)
+        else:
+            self.itemconfig(self.round_rect, fill=self.bg, outline=self.bg)
+            self.itemconfig(self.text_id, fill=self.fg)
+            self.unbind("<Button-1>")
+            self.bind("<Button-1>", self._on_click)
+
 
 class MultiplicationTrainer:
     """Класс тренажёра таблицы умножения."""
@@ -73,7 +136,7 @@ class MultiplicationTrainer:
         self.root = root
         self.root.title("Тренажёр по таблице умножения")
         self.root.geometry("700x600")
-        self.root.configure(bg="antiquewhite")
+        self.root.configure(bg=color_window)
         self.root.resizable(False, False)
 
         self.mode = None
@@ -90,53 +153,62 @@ class MultiplicationTrainer:
         self.correct_answer = 0.0
 
         # Выбор режима
-        self.lbl_mode = tk.Label(root, text="Выберите режим:", font=("Arial", 12), bg='antiquewhite')
+        self.lbl_mode = tk.Label(root, text="Выберите режим:", font=("Arial", 12), bg=color_window)
         self.lbl_mode.pack(pady=5)
 
-        self.btn_simple = tk.Button(root, text="Простой (0–10)", command=lambda: self.set_mode(1), width=25, bg='wheat')
-        self.btn_simple.pack(pady=2)
+        self.btn_simple = RoundButton(root, text="Простой (0–10)",
+                                      command=lambda: self.set_mode(1),
+                                      width=220, height=40, bg=color_button)
+        self.btn_simple.pack(pady=4)
 
-        self.btn_advanced = tk.Button(root, text="Продвинутый (настройки)", command=lambda: self.set_mode(2), width=25, bg='wheat')
-        self.btn_advanced.pack(pady=2)
+        self.btn_advanced = RoundButton(root, text="Продвинутый (настройки)",
+                                        command=lambda: self.set_mode(2),
+                                        width=220, height=40, bg=color_button)
+        self.btn_advanced.pack(pady=4)
 
         # Панель настроек для продвинутого режима
-        self.frame_settings = tk.Frame(root)
+        self.frame_settings = tk.Frame(root, bg=color_window)
 
-        self.lbl_max = tk.Label(self.frame_settings, text="Максимальный множитель:")
+        self.lbl_max = tk.Label(self.frame_settings, text="Максимальный множитель:", bg=color_window)
         self.lbl_max.grid(row=0, column=0, padx=5, pady=5, sticky="e")
         self.entry_max = tk.Entry(self.frame_settings)
         self.entry_max.insert(0, "10")
         self.entry_max.grid(row=0, column=1, padx=5, pady=5)
 
-        self.lbl_frac = tk.Label(self.frame_settings, text="Дроби:")
+        self.lbl_frac = tk.Label(self.frame_settings, text="Дроби:", bg=color_window)
         self.lbl_frac.grid(row=1, column=0, padx=5, pady=5, sticky="e")
         self.var_frac = tk.IntVar()
-        self.rad_frac_yes = tk.Radiobutton(self.frame_settings, text="Да", variable=self.var_frac, value=1)
-        self.rad_frac_no = tk.Radiobutton(self.frame_settings, text="Нет", variable=self.var_frac, value=0)
+        self.rad_frac_yes = tk.Radiobutton(self.frame_settings, text="Да",
+                                           variable=self.var_frac, value=1, bg=color_window)
+        self.rad_frac_no = tk.Radiobutton(self.frame_settings, text="Нет",
+                                          variable=self.var_frac, value=0, bg=color_window)
         self.rad_frac_yes.grid(row=1, column=1, sticky="w")
         self.rad_frac_no.grid(row=1, column=2, sticky="w")
 
-        self.lbl_dec = tk.Label(self.frame_settings, text="Знаков после запятой (до 15):")
+        self.lbl_dec = tk.Label(self.frame_settings, text="Знаков после запятой (до 15):", bg=color_window)
         self.lbl_dec.grid(row=2, column=0, padx=5, pady=5, sticky="e")
         self.entry_dec = tk.Entry(self.frame_settings)
         self.entry_dec.insert(0, "2")
         self.entry_dec.grid(row=2, column=1, padx=5, pady=5)
 
-        self.lbl_neg = tk.Label(self.frame_settings, text="Отрицательные числа:")
+        self.lbl_neg = tk.Label(self.frame_settings, text="Отрицательные числа:", bg=color_window)
         self.lbl_neg.grid(row=3, column=0, padx=5, pady=5, sticky="e")
         self.var_neg = tk.IntVar()
-        self.rad_neg_yes = tk.Radiobutton(self.frame_settings, text="Да", variable=self.var_neg, value=1)
-        self.rad_neg_no = tk.Radiobutton(self.frame_settings, text="Нет", variable=self.var_neg, value=0)
+        self.rad_neg_yes = tk.Radiobutton(self.frame_settings, text="Да",
+                                          variable=self.var_neg, value=1, bg=color_window)
+        self.rad_neg_no = tk.Radiobutton(self.frame_settings, text="Нет",
+                                         variable=self.var_neg, value=0, bg=color_window)
         self.rad_neg_yes.grid(row=3, column=1, sticky="w")
         self.rad_neg_no.grid(row=3, column=2, sticky="w")
 
         # Кнопка «Начать тренировку»
-        self.btn_start = tk.Button(root, text="Начать тренировку", command=self.start_training, state="disabled",
-                                   width=25, bg='wheat')
+        self.btn_start = RoundButton(root, text="Начать тренировку",
+                                     command=self.start_training,
+                                     width=220, height=40, bg=color_button)
         self.btn_start.pack(pady=15)
 
         # Сам вопрос
-        self.lbl_question = tk.Label(root, text="", font=("Courier", 16, "bold"), height=2)
+        self.lbl_question = tk.Label(root, text="", font=("Courier", 16, "bold"), height=2, bg=color_window)
         self.lbl_question.pack(pady=10)
 
         # Поле для ввода ответа
@@ -145,15 +217,17 @@ class MultiplicationTrainer:
         self.entry_answer.bind("<Return>", lambda e: self.check_answer())
 
         # Кнопка проверки ответа
-        self.btn_check = tk.Button(root, text="Проверить ответ", command=self.check_answer, width=20, bg='wheat')
+        self.btn_check = RoundButton(root, text="Проверить ответ",
+                                     command=self.check_answer,
+                                     width=180, height=38, bg=color_button)
         self.btn_check.pack(pady=5)
 
         # Сообщение Правильно / Неверно
-        self.lbl_status = tk.Label(root, text="", font=("Arial", 11))
+        self.lbl_status = tk.Label(root, text="", font=("Arial", 11), bg=color_window)
         self.lbl_status.pack(pady=5)
 
         # Текущий счёт
-        self.lbl_score = tk.Label(root, text="Счёт: 0 / 0", font=("Arial", 12, "bold"), bg='antiquewhite')
+        self.lbl_score = tk.Label(root, text="Счёт: 0 / 0", font=("Arial", 12, "bold"), bg=color_window)
         self.lbl_score.pack(pady=5)
 
     def set_mode(self, mode):
@@ -161,10 +235,8 @@ class MultiplicationTrainer:
         self.mode = mode
         if mode == 1:
             self.frame_settings.pack_forget()
-            self.btn_start.config(state="normal")
         else:
             self.frame_settings.pack(pady=10)
-            self.btn_start.config(state="normal")
 
     def start_training(self):
         """Запуск тренировки"""
@@ -214,7 +286,7 @@ class MultiplicationTrainer:
 
         self.correct_answer = self.a * self.b
 
-        self.lbl_question.config(text=f"{self.a} × {self.b} = ?", bg='antiquewhite')
+        self.lbl_question.config(text=f"{self.a} × {self.b} = ?", bg=color_window)
         self.entry_answer.delete(0, tk.END)
         self.entry_answer.focus_set()
 
@@ -231,9 +303,9 @@ class MultiplicationTrainer:
 
         if abs(user_answer - self.correct_answer) < 1e-6:
             self.score += 1
-            self.lbl_status.config(text="Правильно!", fg="green", bg='antiquewhite')
+            self.lbl_status.config(text="Правильно!", fg="green", bg=color_window)
         else:
-            self.lbl_status.config(text=f"Неверно. Правильный ответ: {self.correct_answer}", fg="red", bg='antiquewhite')
+            self.lbl_status.config(text=f"Неверно. Правильный ответ: {self.correct_answer}", fg="red", bg=color_window)
 
         self.lbl_score.config(text=f"Счёт: {self.current_question} / {self.total_questions}")
 
@@ -280,7 +352,6 @@ class MultiplicationTrainer:
         self.lbl_question.config(text="")
         self.lbl_status.config(text="")
         self.lbl_score.config(text="Счёт: 0 / 0")
-        self.btn_start.config(state="normal")
         self.entry_answer.delete(0, tk.END)
 
 
