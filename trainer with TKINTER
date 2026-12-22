@@ -70,7 +70,7 @@ class RoundButton(tk.Canvas):
     """Кнопка со скруглёнными углами, нарисованная на Canvas."""
 
     def __init__(self, master, text, command, width=200, height=40,
-                 bg='wheat', fg='black', font=("Arial", 10), radius=25, **kwargs):
+                 bg='wheat', fg='black', font=("Arial", 10), radius=19, **kwargs):
         super().__init__(master, width=width, height=height,
                          bg=master['bg'], highlightthickness=0, **kwargs)
         self.command = command
