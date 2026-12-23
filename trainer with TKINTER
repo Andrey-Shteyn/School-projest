@@ -301,7 +301,7 @@ class MultiplicationTrainer:
             self.lbl_status.config(text="Пожалуйста, введите число.", fg="orange")
             return
 
-        if abs(user_answer - self.correct_answer) < 1e-6:
+        if abs(user_answer - self.correct_answer) < 1e-12:
             self.score += 1
             self.lbl_status.config(text="Правильно!", fg="green", bg=color_window)
         else:
