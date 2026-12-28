@@ -1,0 +1,362 @@
+import random
+import json
+import threading
+from datetime import datetime
+import customtkinter as ctk
+from tkinter import messagebox
+
+file = 'History.json'
+color_button = 'steelblue'        # цвет кнопок
+color_button_hover = 'cornflowerblue'  # цвет кнопки при наведении
+color_radio = 'royalblue'         # цвет радиокнопок
+color_orange = 'orange'           # цвет предупреждения
+color_text = 'white'              # цвет всего текста
+color_entry = 'gray25'            # фон полей ввода
+
+ctk.set_appearance_mode("dark")   # тёмная тема для всего окна
+ctk.set_default_color_theme("blue")
+
+
+def load_history():
+    try:
+        with open(file, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return []
+
+
+def save_history(history):
+    orders = load_history()
+    orders.append(history)
+    with open(file, "w", encoding="utf-8") as f:
+        json.dump(orders, f, ensure_ascii=False, indent=2)
+
+
+def show_history_console():
+    """Печатает историю тренировок в консоль (после ввода пароля)."""
+    history = load_history()
+    if not history:
+        print('История пуста.')
+        return
+
+    print('\nИстория тренировок')
+    print('==============================')
+    for i, rec in enumerate(history, start=1):
+        if rec.get("mode") == 1:
+            mode_text = "Простой (0–10)"
+        else:
+            frac = "да" if rec.get("fractions") else "нет"
+            neg = "да" if rec.get("negatives") else "нет"
+            mode_text = (f"Продвинутый (макс.: {rec.get('max_num')}, дроби: {frac}, "
+                         f"знаков: {rec.get('decimals')}, отрицательные: {neg})")
+        print(f'{i}. [{rec.get("date", "?")}] Режим: {mode_text} — '
+              f'{rec.get("score", 0)} из {rec.get("total", 0)} '
+              f'(оценка {rec.get("rating", "?")})')
+    print('==============================\n')
+
+
+def password_flow():
+    print('Введите пароль администратора:')
+    password = input('>')
+    if password == 'admin':
+        print('Здравствуйте, администратор!\n')
+        while True:
+            function = input('Введите номер опции:\n'
+                             '1. История\n'
+                             '2. Выход\n')
+            if function == '1':
+                show_history_console()
+            elif function == '2':
+                print('До свидания!')
+                break
+            else:
+                print('Неверная опция!')
+                continue
+
+
+class MultiplicationTrainer:
+    """Класс тренажёра таблицы умножения на CustomTkinter (тёмная тема)."""
+
+    def __init__(self, root):
+        messagebox.showinfo('Инструкция', '1. Выбери режим;\n'
+                                          '2. Нажми на кнопку "Начать тренировку";\n'
+                                          '3. Реши все примеры;\n'
+                                          '4. Посмотри оценку в открывшемся окне.')
+
+        self.root = root
+        self.root.title("Тренажёр по таблице умножения")
+        self.root.geometry("700x640")
+        self.root.resizable(False, False)
+
+        self.mode = None
+        self.max_num = 10
+        self.use_fractions = False
+        self.decimals = 2
+        self.use_negatives = False
+
+        self.current_question = 0
+        self.total_questions = 10
+        self.score = 0
+        self.a = 0
+        self.b = 0
+        self.correct_answer = 0.0
+
+        # Заголовок
+        self.lbl_title = ctk.CTkLabel(root, text="Тренажёр по таблице умножения",
+                                      font=ctk.CTkFont(size=22, weight="bold"),
+                                      text_color=color_text)
+        self.lbl_title.pack(pady=(15, 5))
+
+        self.lbl_mode = ctk.CTkLabel(root, text="Выберите режим:",
+                                     font=ctk.CTkFont(size=14),
+                                     text_color=color_text)
+        self.lbl_mode.pack(pady=5)
+
+        # Кнопки — скругления у CTkButton есть по умолчанию
+        self.btn_simple = ctk.CTkButton(root, text="Простой (0–10)",
+                                        command=lambda: self.set_mode(1),
+                                        width=220, height=40,
+                                        fg_color=color_button,
+                                        hover_color=color_button_hover,
+                                        text_color=color_text,
+                                        corner_radius=18,
+                                        font=ctk.CTkFont(size=13))
+        self.btn_simple.pack(pady=4)
+
+        self.btn_advanced = ctk.CTkButton(root, text="Продвинутый (настройки)",
+                                          command=lambda: self.set_mode(2),
+                                          width=220, height=40,
+                                          fg_color=color_button,
+                                          hover_color=color_button_hover,
+                                          text_color=color_text,
+                                          corner_radius=18,
+                                          font=ctk.CTkFont(size=13))
+        self.btn_advanced.pack(pady=4)
+
+        # Панель настроек для продвинутого режима
+        self.frame_settings = ctk.CTkFrame(root, corner_radius=12)
+
+        self.lbl_max = ctk.CTkLabel(self.frame_settings, text="Максимальный множитель:",
+                                    text_color=color_text)
+        self.lbl_max.grid(row=0, column=0, padx=5, pady=5, sticky="e")
+        self.entry_max = ctk.CTkEntry(self.frame_settings, width=80,
+                                      fg_color=color_entry, text_color=color_text)
+        self.entry_max.insert(0, "10")
+        self.entry_max.grid(row=0, column=1, padx=5, pady=5)
+
+        self.lbl_frac = ctk.CTkLabel(self.frame_settings, text="Дроби:",
+                                     text_color=color_text)
+        self.lbl_frac.grid(row=1, column=0, padx=5, pady=5, sticky="e")
+        self.var_frac = ctk.StringVar(value="нет")
+        self.rad_frac_yes = ctk.CTkRadioButton(self.frame_settings, text="Да",
+                                               variable=self.var_frac, value="да",
+                                               fg_color=color_radio,
+                                               text_color=color_text)
+        self.rad_frac_no = ctk.CTkRadioButton(self.frame_settings, text="Нет",
+                                              variable=self.var_frac, value="нет",
+                                              fg_color=color_radio,
+                                              text_color=color_text)
+        self.rad_frac_yes.grid(row=1, column=1, sticky="w", padx=5)
+        self.rad_frac_no.grid(row=1, column=2, sticky="w", padx=5)
+
+        self.lbl_dec = ctk.CTkLabel(self.frame_settings, text="Знаков после запятой (до 15):",
+                                    text_color=color_text)
+        self.lbl_dec.grid(row=2, column=0, padx=5, pady=5, sticky="e")
+        self.entry_dec = ctk.CTkEntry(self.frame_settings, width=80,
+                                      fg_color=color_entry, text_color=color_text)
+        self.entry_dec.insert(0, "2")
+        self.entry_dec.grid(row=2, column=1, padx=5, pady=5)
+
+        self.lbl_neg = ctk.CTkLabel(self.frame_settings, text="Отрицательные числа:",
+                                    text_color=color_text)
+        self.lbl_neg.grid(row=3, column=0, padx=5, pady=5, sticky="e")
+        self.var_neg = ctk.StringVar(value="нет")
+        self.rad_neg_yes = ctk.CTkRadioButton(self.frame_settings, text="Да",
+                                              variable=self.var_neg, value="да",
+                                              fg_color=color_radio,
+                                              text_color=color_text)
+        self.rad_neg_no = ctk.CTkRadioButton(self.frame_settings, text="Нет",
+                                             variable=self.var_neg, value="нет",
+                                             fg_color=color_radio,
+                                             text_color=color_text)
+        self.rad_neg_yes.grid(row=3, column=1, sticky="w", padx=5)
+        self.rad_neg_no.grid(row=3, column=2, sticky="w", padx=5)
+
+        # Кнопка «Начать тренировку»
+        self.btn_start = ctk.CTkButton(root, text="Начать тренировку",
+                                       command=self.start_training,
+                                       width=220, height=40,
+                                       fg_color=color_button,
+                                       hover_color=color_button_hover,
+                                       text_color=color_text,
+                                       corner_radius=18,
+                                       font=ctk.CTkFont(size=13))
+        self.btn_start.pack(pady=15)
+
+        # Сам вопрос
+        self.lbl_question = ctk.CTkLabel(root, text="",
+                                         font=ctk.CTkFont(family="Courier", size=18, weight="bold"),
+                                         height=40, text_color=color_text)
+        self.lbl_question.pack(pady=10)
+
+        # Поле для ввода ответа
+        self.entry_answer = ctk.CTkEntry(root, font=ctk.CTkFont(size=15),
+                                         width=180,
+                                         fg_color=color_entry, text_color=color_text)
+        self.entry_answer.pack(pady=5)
+        self.entry_answer.bind("<Return>", lambda e: self.check_answer())
+
+        # Кнопка проверки ответа
+        self.btn_check = ctk.CTkButton(root, text="Проверить ответ",
+                                       command=self.check_answer,
+                                       width=180, height=38,
+                                       fg_color=color_button,
+                                       hover_color=color_button_hover,
+                                       text_color=color_text,
+                                       corner_radius=17,
+                                       font=ctk.CTkFont(size=13))
+        self.btn_check.pack(pady=5)
+
+        # Сообщение Правильно / Неверно
+        self.lbl_status = ctk.CTkLabel(root, text="", font=ctk.CTkFont(size=13))
+        self.lbl_status.pack(pady=5)
+
+        # Текущий счёт
+        self.lbl_score = ctk.CTkLabel(root, text="Счёт: 0 / 0",
+                                      font=ctk.CTkFont(size=14, weight="bold"),
+                                      text_color=color_text)
+        self.lbl_score.pack(pady=5)
+
+    def set_mode(self, mode):
+        """Устанавливает выбранный режим и показывает/скрывает панель настроек."""
+        self.mode = mode
+        if mode == 1:
+            self.frame_settings.pack_forget()
+        else:
+            self.frame_settings.pack(pady=10)
+
+    def start_training(self):
+        """Запуск тренировки."""
+        try:
+            if self.mode == 2:
+                self.max_num = int(self.entry_max.get())
+                self.use_fractions = (self.var_frac.get() == "да")
+                self.decimals = int(self.entry_dec.get())
+                self.use_negatives = (self.var_neg.get() == "да")
+            else:
+                self.max_num = 10
+                self.use_fractions = False
+                self.decimals = 0
+                self.use_negatives = False
+
+            self.reset_session()
+            self.next_question()
+        except ValueError:
+            messagebox.showerror("Ошибка", "Вводите только целые числа в поля настроек.")
+
+    def reset_session(self):
+        """Полный сброс."""
+        self.current_question = 0
+        self.score = 0
+        self.lbl_status.configure(text="")
+        self.lbl_score.configure(text=f"Счёт: {self.current_question} / {self.total_questions}")
+        self.entry_answer.delete(0, "end")
+        self.entry_answer.focus_set()
+
+    def next_question(self):
+        self.current_question += 1
+
+        if self.current_question > self.total_questions:
+            self.finish_training()
+            return
+
+        if not self.use_fractions:
+            low = -self.max_num if self.use_negatives else 0
+            high = self.max_num
+            self.a = random.randint(low, high)
+            self.b = random.randint(low, high)
+        else:
+            low = -self.max_num if self.use_negatives else 0.0
+            high = float(self.max_num)
+            self.a = round(random.uniform(low, high), self.decimals)
+            self.b = round(random.uniform(low, high), self.decimals)
+
+        self.correct_answer = self.a * self.b
+
+        self.lbl_question.configure(text=f"{self.a} × {self.b} = ?")
+        self.entry_answer.delete(0, "end")
+        self.entry_answer.focus_set()
+
+    def check_answer(self):
+        user_input = self.entry_answer.get().strip()
+        try:
+            if not self.use_fractions:
+                user_answer = int(user_input)
+            else:
+                user_answer = float(user_input)
+        except ValueError:
+            self.lbl_status.configure(text="Пожалуйста, введите число.",
+                                      text_color=color_orange)
+            return
+
+        if abs(user_answer - self.correct_answer) < 1e-12:
+            self.score += 1
+            self.lbl_status.configure(text="Правильно!", text_color="lightgreen")
+        else:
+            self.lbl_status.configure(text=f"Неверно. Правильный ответ: {self.correct_answer}",
+                                      text_color="indianred")
+
+        self.lbl_score.configure(text=f"Счёт: {self.current_question} / {self.total_questions}")
+
+        self.root.after(1000, self.next_question)
+
+    def get_rating(self):
+        if self.score >= 9:
+            return 5
+        elif self.score >= 7:
+            return 4
+        elif self.score >= 6:
+            return 3
+        return 2
+
+    def finish_training(self):
+        rating = ""
+        if self.score >= 9:
+            rating = "🎉 Твоя оценка 5! Ты настоящий профи!"
+        elif self.score >= 7:
+            rating = "👍 Твоя оценка 4! Хороший результат!"
+        elif self.score >= 6:
+            rating = "💪 Твоя оценка 3. Не расстраивайся, потренируйся ещё!"
+        else:
+            rating = "💪 Твоя оценка 2. Не расстраивайся, потренируйся ещё!"
+
+        rating1 = rating + f' Правильных ответов: {self.score} / {self.total_questions}'
+        messagebox.showinfo("Результат", rating1)
+
+        save_history({
+            "date": datetime.now().strftime("%d.%m.%Y %H:%M"),
+            "mode": self.mode,
+            "max_num": self.max_num,
+            "fractions": self.use_fractions,
+            "decimals": self.decimals,
+            "negatives": self.use_negatives,
+            "score": self.score,
+            "total": self.total_questions,
+            "rating": self.get_rating(),
+        })
+
+        self.lbl_question.configure(text="")
+        self.lbl_status.configure(text="")
+        self.lbl_score.configure(text="Счёт: 0 / 0")
+        self.entry_answer.delete(0, "end")
+
+
+if __name__ == "__main__":
+    print('Программа запущена!')
+
+    thread = threading.Thread(target=password_flow, daemon=True)
+    thread.start()
+
+    root = ctk.CTk()
+    app = MultiplicationTrainer(root)
+    root.mainloop()
