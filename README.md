@@ -15,7 +15,6 @@
 2. Запусти файл:  
    ```bash
    the console version of the trainer.py
-   ```bash
    trainer with CUSTOMTKINTER.py
 В окне программы следуй инструкции из всплывающего сообщения.
 Данные хранятся в файле History.json в папке проекта.
