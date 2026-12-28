@@ -14,7 +14,7 @@
 1. Убедись, что установлен Python 3.6+ и customtkinter.
 2. Запусти файл:  
    ```bash
-   python main.py
+   the console version of the trainer.py
 В окне программы следуй инструкции из всплывающего сообщения.
 Данные хранятся в файле History.json в папке проекта.
 
