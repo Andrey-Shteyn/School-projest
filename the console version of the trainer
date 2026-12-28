@@ -1,89 +1,93 @@
 import random
 
-def get_score_message(points):
-    if points >= 8:
-        return "🎉 Твоя оценка 5! Ты настоящий профи!"
-    elif points >= 6:
-        return "👍 Твоя оценка 4! Хороший результат!"
-    elif points >= 4:
-        return "💪 Твоя оценка 3. Не расстраивайся, потренируйся ещё!"
-    else:
-        return "💪 Твоя оценка 2. Не расстраивайся, потренируйся ещё!"
+# общие переменные (видны всем процедурам)
+points = 0
+max_num = 10
+use_fractions = False
+use_negatives = False
 
-def ask_int(prompt, allowed=None):
-    """Запрашивает целое число, повторяет при ошибке."""
+
+def settings():
+    """Спрашивает режим и настраивает переменные."""
+    global max_num, use_fractions, use_negatives
+
+    mode = input("1 - простой, 2 - продвинутый. Выбери режим: ")
+
+    if mode == "1":
+        max_num = 10
+        use_fractions = False
+        use_negatives = False
+    else:
+        max_num = int(input("Введи максимальный множитель: "))
+
+        frac = input("1 - с дробями, 2 - без дробей: ")
+        if frac == "1":
+            use_fractions = True
+        else:
+            use_fractions = False
+
+        neg = input("1 - с отрицательными, 2 - без отрицательных: ")
+        if neg == "1":
+            use_negatives = True
+        else:
+            use_negatives = False
+
+
+def ask_number(text):
+    """Просит ввести число. Если введены буквы - спрашивает снова."""
     while True:
+        value = input(text)
         try:
-            value = int(input(prompt))
+            return float(value.replace(",", "."))
         except ValueError:
             print("Вводи число, а не буквы!")
-            continue
-        if allowed is not None and value not in allowed:
-            print(f"Введи число из вариантов: {', '.join(map(str, allowed))}!")
-            continue
-        return value
 
-def generate_number(max_num, negative_allowed, fraction_digits):
-    """Генерирует один множитель по настройкам режима."""
-    low, high = (-max_num, max_num) if negative_allowed else (0, max_num)
-    base = random.randint(low, high)
-    if fraction_digits > 0:
-        return round(base + random.random(), fraction_digits)
-    return base
 
-def run_quiz(max_num=10, fraction_digits=0, negative_allowed=False):
-    """Проводит 10 примеров и выставляет оценку."""
-    points = 0
-    for _ in range(10):
-        a = generate_number(max_num, negative_allowed, fraction_digits)
-        b = generate_number(max_num, negative_allowed, fraction_digits)
-        correct = round(a * b, fraction_digits * 2)  # точный ответ с нужной точностью
+def generate_number():
+    """Создаёт один множитель по настройкам."""
+    low = 0
+    if use_negatives:
+        low = -max_num
 
-        print(f"{a} * {b} =")
-        while True:
-            try:
-                answer = float(input("Введи свой ответ: "))
-                break
-            except ValueError:
-                print("Вводи число, а не буквы!")
+    number = random.randint(low, max_num)
+    if use_fractions:
+        number = round(number + random.random(), 2)
+    return number
 
-        if abs(answer - correct) < 1e-9:
-            points += 1
+
+def quiz():
+    """Проводит 10 примеров и считает правильные ответы."""
+    global points
+
+    for i in range(10):
+        a = generate_number()
+        b = generate_number()
+        correct = round(a * b, 4)
+
+        print(a, "*", b, "=")
+        answer = ask_number("Введи свой ответ: ")
+
+        if answer == correct:
+            points = points + 1
             print("Правильно!")
         else:
-            print(f"Ошибка. Правильный ответ: {correct}")
+            print("Ошибка. Правильный ответ:", correct)
 
-    print(get_score_message(points))
 
-def main():
-    print("=== Тренажёр умножения ===")
-    mode = ask_int("1 - простой\n2 - продвинутый\nВыбери режим: ", allowed=(1, 2))
-
-    if mode == 1:
-        run_quiz()  # целые числа от 0 до 10
+def grade():
+    """Печатает оценку."""
+    if points >= 8:
+        print("Твоя оценка 5! Ты настоящий профи!")
+    elif points >= 6:
+        print("Твоя оценка 4! Хороший результат!")
+    elif points >= 4:
+        print("Твоя оценка 3. Потренируйся ещё!")
     else:
-        max_num = ask_int("Введи максимальный множитель: ")
-        fraction_choice = ask_int(
-            "1 - примеры с дробями\n2 - примеры без дробей\nВведи цифру от 1 до 2: ",
-            allowed=(1, 2)
-        )
-        negative_choice = ask_int(
-            "1 - примеры с отрицательными числами\n2 - примеры без отрицательных чисел\nВведи цифру от 1 до 2: ",
-            allowed=(1, 2)
-        )
+        print("Твоя оценка 2. Потренируйся ещё!")
 
-        fraction_digits = 0
-        if fraction_choice == 1:
-            fraction_digits = ask_int("Введи число знаков после запятой: ")
 
-        run_quiz(
-            max_num=max_num,
-            fraction_digits=fraction_digits,
-            negative_allowed=(negative_choice == 1)
-        )
-
-if __name__ == "__main__":
-    try:
-        main()
-    except KeyboardInterrupt:
-        print("\nДо скорого! Продолжай тренироваться — результат точно будет! 😊")
+# основная программа
+print("=== Тренажёр умножения ===")
+settings()
+quiz()
+grade()
