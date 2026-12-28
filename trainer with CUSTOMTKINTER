@@ -1,46 +1,59 @@
 import random
 import json
-import threading
+import os
 from datetime import datetime
 import customtkinter as ctk
 from tkinter import messagebox
 
-file = 'History.json'
-color_button = 'steelblue'        # цвет кнопок
-color_button_hover = 'cornflowerblue'  # цвет кнопки при наведении
-color_radio = 'royalblue'         # цвет радиокнопок
-color_orange = 'orange'           # цвет предупреждения
-color_text = 'white'              # цвет всего текста
-color_entry = 'gray25'            # фон полей ввода
+# Файл истории всегда лежит рядом со скриптом
+file = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'History.json')
 
-ctk.set_appearance_mode("dark")   # тёмная тема для всего окна
+ADMIN_PASSWORD = 'admin'
+
+color_button = 'steelblue'             # цвет кнопок
+color_button_hover = 'cornflowerblue'  # цвет кнопки при наведении
+color_radio = 'royalblue'              # цвет радиокнопок
+color_orange = 'orange'                # цвет предупреждения
+color_text = 'white'                   # цвет всего текста
+color_entry = 'gray25'                 # фон полей ввода
+color_admin = 'seagreen'               # цвет админ-кнопки
+
+ctk.set_appearance_mode("dark")        # тёмная тема для всего окна
 ctk.set_default_color_theme("blue")
 
 
 def load_history():
     try:
         with open(file, "r", encoding="utf-8") as f:
-            return json.load(f)
+            content = f.read().strip()
+            if not content:
+                return []
+            data = json.loads(content)
+            return data if isinstance(data, list) else []
     except FileNotFoundError:
+        return []
+    except json.JSONDecodeError:
+        print('Файл истории повреждён, начинаю новую историю.')
         return []
 
 
 def save_history(history):
-    orders = load_history()
-    orders.append(history)
-    with open(file, "w", encoding="utf-8") as f:
-        json.dump(orders, f, ensure_ascii=False, indent=2)
+    try:
+        orders = load_history()
+        orders.append(history)
+        with open(file, "w", encoding="utf-8") as f:
+            json.dump(orders, f, ensure_ascii=False, indent=2)
+        print(f'История сохранена: {file}')
+    except Exception as e:
+        print(f'Ошибка сохранения истории: {e}')
 
 
-def show_history_console():
-    """Печатает историю тренировок в консоль (после ввода пароля)."""
-    history = load_history()
+def history_to_text(history):
+    """Формирует текст истории тренировок."""
     if not history:
-        print('История пуста.')
-        return
+        return 'История пуста.'
 
-    print('\nИстория тренировок')
-    print('==============================')
+    lines = []
     for i, rec in enumerate(history, start=1):
         if rec.get("mode") == 1:
             mode_text = "Простой (0–10)"
@@ -49,29 +62,10 @@ def show_history_console():
             neg = "да" if rec.get("negatives") else "нет"
             mode_text = (f"Продвинутый (макс.: {rec.get('max_num')}, дроби: {frac}, "
                          f"знаков: {rec.get('decimals')}, отрицательные: {neg})")
-        print(f'{i}. [{rec.get("date", "?")}] Режим: {mode_text} — '
-              f'{rec.get("score", 0)} из {rec.get("total", 0)} '
-              f'(оценка {rec.get("rating", "?")})')
-    print('==============================\n')
-
-
-def password_flow():
-    print('Введите пароль администратора:')
-    password = input('>')
-    if password == 'admin':
-        print('Здравствуйте, администратор!\n')
-        while True:
-            function = input('Введите номер опции:\n'
-                             '1. История\n'
-                             '2. Выход\n')
-            if function == '1':
-                show_history_console()
-            elif function == '2':
-                print('До свидания!')
-                break
-            else:
-                print('Неверная опция!')
-                continue
+        lines.append(f'{i}. [{rec.get("date", "?")}] Режим: {mode_text} — '
+                     f'{rec.get("score", 0)} из {rec.get("total", 0)} '
+                     f'(оценка {rec.get("rating", "?")})')
+    return '\n'.join(lines)
 
 
 class MultiplicationTrainer:
@@ -85,7 +79,7 @@ class MultiplicationTrainer:
 
         self.root = root
         self.root.title("Тренажёр по таблице умножения")
-        self.root.geometry("700x640")
+        self.root.geometry("700x680")
         self.root.resizable(False, False)
 
         self.mode = None
@@ -112,7 +106,7 @@ class MultiplicationTrainer:
                                      text_color=color_text)
         self.lbl_mode.pack(pady=5)
 
-        # Кнопки — скругления у CTkButton есть по умолчанию
+        # Кнопки режимов
         self.btn_simple = ctk.CTkButton(root, text="Простой (0–10)",
                                         command=lambda: self.set_mode(1),
                                         width=220, height=40,
@@ -227,6 +221,17 @@ class MultiplicationTrainer:
                                       text_color=color_text)
         self.lbl_score.pack(pady=5)
 
+        # Админ-кнопка
+        self.btn_admin = ctk.CTkButton(root, text="Админ-панель",
+                                       command=self.open_admin_panel,
+                                       width=220, height=36,
+                                       fg_color=color_admin,
+                                       hover_color='#2e7d4f',
+                                       text_color=color_text,
+                                       corner_radius=18,
+                                       font=ctk.CTkFont(size=12))
+        self.btn_admin.pack(pady=(10, 15))
+
     def set_mode(self, mode):
         """Устанавливает выбранный режим и показывает/скрывает панель настроек."""
         self.mode = mode
@@ -320,7 +325,6 @@ class MultiplicationTrainer:
         return 2
 
     def finish_training(self):
-        rating = ""
         if self.score >= 9:
             rating = "🎉 Твоя оценка 5! Ты настоящий профи!"
         elif self.score >= 7:
@@ -350,13 +354,55 @@ class MultiplicationTrainer:
         self.lbl_score.configure(text="Счёт: 0 / 0")
         self.entry_answer.delete(0, "end")
 
+    def open_admin_panel(self):
+        """Открывает админ-панель после проверки пароля."""
+        dialog = ctk.CTkInputDialog(text="Введите пароль администратора:",
+                                    title="Вход администратора")
+        password = dialog.get_input()
+        if password is None:
+            return
+        if password.strip() == ADMIN_PASSWORD:
+            self.show_history_window()
+        else:
+            messagebox.showerror("Ошибка", "Неверный пароль!")
+
+    def show_history_window(self):
+        """Показывает историю тренировок в отдельном окне."""
+        history = load_history()
+        text = history_to_text(history)
+
+        win = ctk.CTkToplevel(self.root)
+        win.title("История тренировок")
+        win.geometry("560x480")
+        win.resizable(True, True)
+        win.grab_set()  # окно поверх главного, пока открыто
+
+        win.after(100, win.focus)  # фокус ввода
+
+        lbl = ctk.CTkLabel(win, text="История тренировок",
+                           font=ctk.CTkFont(size=18, weight="bold"),
+                           text_color=color_text)
+        lbl.pack(pady=(15, 10))
+
+        textbox = ctk.CTkTextbox(win, width=520, height=340,
+                                 fg_color=color_entry,
+                                 text_color=color_text,
+                                 font=ctk.CTkFont(family="Courier", size=13))
+        textbox.pack(padx=15, pady=10, fill="both", expand=True)
+        textbox.insert("1.0", text)
+        textbox.configure(state="disabled")  # только чтение
+
+        btn_close = ctk.CTkButton(win, text="Закрыть",
+                                  command=win.destroy,
+                                  width=150, height=36,
+                                  fg_color=color_button,
+                                  hover_color=color_button_hover,
+                                  text_color=color_text,
+                                  corner_radius=18)
+        btn_close.pack(pady=(5, 15))
+
 
 if __name__ == "__main__":
-    print('Программа запущена!')
-
-    thread = threading.Thread(target=password_flow, daemon=True)
-    thread.start()
-
     root = ctk.CTk()
     app = MultiplicationTrainer(root)
     root.mainloop()
