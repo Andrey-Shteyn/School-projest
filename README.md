@@ -11,7 +11,7 @@
 
 ## 🚀 Как запустить
 
-1. Убедись, что установлен Python 3.6+.
+1. Убедись, что установлен Python 3.6+ и customtkinter.
 2. Запусти файл:  
    ```bash
    python main.py
@@ -20,6 +20,5 @@
 Данные хранятся в файле History.json в папке проекта.
 
 🛠 Технологии
-Python 3, tkinter, json, threading.
-Кастомные кнопки на Canvas со скруглёнными углами.
+Python 3, customtkinter, json, threading.
 Фоновый поток для админ-панели.
