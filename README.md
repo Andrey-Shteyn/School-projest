@@ -12,9 +12,9 @@
 ## 🚀 Как запустить
 
 1. Убедись, что установлен Python 3.6+ и customtkinter.
-2. Запусти файл, который необходим: the console version of the trainer.py(консольная версия), 
-  trainer with CUSTOMTKINTER.py(версия на customtkinter), 
-  trainer with TKINTER.py(версия на tkinter).
+2. Запусти файл, который необходим: the console version of the trainer.py (консольная версия), 
+  trainer with CUSTOMTKINTER.py (версия на customtkinter), 
+  trainer with TKINTER.py (версия на tkinter).
 В окне программы следуй инструкции из всплывающего сообщения.
 Данные хранятся в файле History.json в папке проекта.
 
