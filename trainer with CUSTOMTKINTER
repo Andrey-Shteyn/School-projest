@@ -17,7 +17,6 @@ color_orange = 'orange'                # цвет предупреждения
 color_text = 'white'                   # цвет всего текста
 color_entry = 'gray25'                 # фон полей ввода
 color_admin = 'seagreen'               # цвет админ-кнопки
-
 ctk.set_appearance_mode("dark")        # тёмная тема для всего окна
 
 def load_history():
