@@ -19,8 +19,6 @@ color_entry = 'gray25'                 # фон полей ввода
 color_admin = 'seagreen'               # цвет админ-кнопки
 
 ctk.set_appearance_mode("dark")        # тёмная тема для всего окна
-ctk.set_default_color_theme("blue")
-
 
 def load_history():
     try:
@@ -79,7 +77,7 @@ class MultiplicationTrainer:
 
         self.root = root
         self.root.title("Тренажёр по таблице умножения")
-        self.root.geometry("700x680")
+        self.root.geometry("700x750")
         self.root.resizable(False, False)
 
         self.mode = None
@@ -373,7 +371,7 @@ class MultiplicationTrainer:
 
         win = ctk.CTkToplevel(self.root)
         win.title("История тренировок")
-        win.geometry("560x480")
+        win.geometry("620x500")
         win.resizable(True, True)
         win.grab_set()  # окно поверх главного, пока открыто
 
